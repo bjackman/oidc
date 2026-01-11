@@ -234,7 +234,13 @@ func CallDeviceAuthorizationEndpoint(ctx context.Context, request *oidc.ClientCr
 		return nil, fmt.Errorf("device authorization %w", ErrEndpointNotSet)
 	}
 
-	req, err := httphelper.FormRequest(ctx, endpoint, request, Encoder, authFn)
+	reqObj := request
+	if request.ClientSecret != "" {
+		clone := *request
+		clone.ClientSecret = ""
+		reqObj = &clone
+	}
+	req, err := httphelper.FormRequest(ctx, endpoint, reqObj, Encoder, authFn)
 	if err != nil {
 		return nil, err
 	}
@@ -258,7 +264,15 @@ func CallDeviceAccessTokenEndpoint(ctx context.Context, request *DeviceAccessTok
 	ctx, span := Tracer.Start(ctx, "CallDeviceAccessTokenEndpoint")
 	defer span.End()
 
-	req, err := httphelper.FormRequest(ctx, caller.TokenEndpoint(), request, Encoder, nil)
+	reqObj := request
+	if request.ClientSecret != "" {
+		clone := *request
+		cloneCreds := *request.ClientCredentialsRequest
+		cloneCreds.ClientSecret = ""
+		clone.ClientCredentialsRequest = &cloneCreds
+		reqObj = &clone
+	}
+	req, err := httphelper.FormRequest(ctx, caller.TokenEndpoint(), reqObj, Encoder, nil)
 	if err != nil {
 		return nil, err
 	}
